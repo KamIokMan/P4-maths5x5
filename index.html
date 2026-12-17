@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>認識四邊形：5×5 釘點板互動挑戰</title>
+  <style>
+    /* ============================
+       柔和馬卡龍配色與全局設計系統
+       純原生 CSS，不依賴任何外部 CDN
+       ============================ */
+    :root {
+      --bg-cream: #fffbf5;
+      --bg-dot: #e8e0d5;
+      --card-bg: #ffffff;
+      --text-main: #334155;
+      --text-muted: #64748b;
+      --border-soft: #f1e6d8;
+
+      --accent-indigo: #6366f1;
+      --accent-indigo-dark: #4f46e5;
+      --accent-rose: #f43f5e;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-purple: #8b5cf6;
+      --accent-sky: #0ea5e9;
+
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-cream);
+      background-image: radial-gradient(var(--bg-dot) 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* 慶祝彩帶畫布 */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* 頂部導覽列 */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid #fdecc8;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #818cf8, #38bdf8);
+      color: #fff;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(99, 102, 241, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #1e293b;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* 6 種題型切換分頁 */
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: #fef6e4;
+      padding: 6px;
+      border-radius: 16px;
+      border: 1.5px solid #fde6b8;
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 7px 12px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .mode-tab:hover {
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .mode-tab.active {
+      background: #ffffff;
+      color: var(--accent-indigo-dark);
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.16);
+      outline: 2px solid #c7d2fe;
+    }
+
+    .tab-badge {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .mode-tab.active .tab-badge {
+      background: #e0e7ff;
+      color: #4338ca;
+    }
+
+    .tab-badge.done {
+      background: #d1fae5;
+      color: #047857;
+    }
+
+    /* 右上進度與按鈕 */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      border: 1.5px solid #a7f3d0;
+      color: #047857;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-hint {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1.5px solid #fde68a;
+    }
+    .btn-hint:hover { background: #fde68a; }
+
+    .btn-example {
+      background: #f5f3ff;
+      color: #6d28d9;
+      border: 1.5px solid #ddd6fe;
+    }
+    .btn-example:hover { background: #ede9fe; }
+
+    .btn-reset {
+      background: #fff1f2;
+      color: #e11d48;
+      border: 1.5px solid #fecdd3;
+    }
+    .btn-reset:hover { background: #ffe4e6; }
+
+    .btn-primary {
+      background: var(--accent-indigo);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(99, 102, 241, 0.25);
+    }
+    .btn-primary:hover { background: var(--accent-indigo-dark); }
+
+    .btn-emerald {
+      background: var(--accent-emerald);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
+    }
+    .btn-emerald:hover { background: #059669; }
+
+    /* 主容器 */
+    main {
+      flex: 1;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 題目說明卡片 */
+    .question-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      border: 2px solid var(--border-soft);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .question-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .question-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .question-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2.5px solid #1e293b;
+      background: #fef9c3;
+      color: #1e293b;
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .question-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #1e293b;
+      line-height: 1.3;
+    }
+
+    .question-title .highlight {
+      color: var(--accent-rose);
+    }
+
+    .question-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      line-height: 1.5;
+    }
+
+    .toolbar-btns {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 小提示面板 */
+    .hint-panel {
+      display: none;
+      background: #f0f9ff;
+      border: 2px solid #bae6fd;
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-size: 14px;
+      color: #0c4a6e;
+      line-height: 1.6;
+    }
+    .hint-panel.open {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .hint-tip-tag {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 10px;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #0369a1;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid #bae6fd;
+    }
+
+    /* 四塊 5x5 釘點板網格 (寬螢幕 4 欄並排，平板 2x2，手機 1 欄) */
+    .boards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 1120px) {
+      .boards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .boards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 單一釘點板卡片 */
+    .board-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      border: 3px solid #e2e8f0;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 360px;
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .board-card.status-valid {
+      border-color: #34d399;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.16);
+    }
+
+    .board-card.status-duplicate {
+      border-color: #fbbf24;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.18);
+    }
+
+    .board-card.status-invalid {
+      border-color: #fb7185;
+      box-shadow: 0 6px 20px rgba(244, 63, 94, 0.16);
+    }
+
+    .board-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .board-label {
+      font-size: 13px;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .board-svg-wrap {
+      background: #fffcf6;
+      border: 1.5px solid #f3e8d8;
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .geoboard-svg {
+      width: 100%;
+      max-width: 240px;
+      aspect-ratio: 1 / 1;
+      display: block;
+      touch-action: none;
+      overflow: visible;
+    }
+
+    /* 釘點與頂點互動樣式 */
+    .peg-hit {
+      cursor: pointer;
+    }
+    .peg-dot {
+      transition: r 0.14s ease, fill 0.14s ease;
+    }
+    .peg-hit:hover .peg-dot {
+      r: 7.5;
+      fill: #6366f1;
+    }
+
+    .vertex-handle {
+      cursor: grab;
+    }
+    .vertex-handle:active {
+      cursor: grabbing;
+    }
+
+    /* 起點閃爍脈動光環（提醒學生第 5 下要點起點完成連線） */
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.95; }
+      75% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .start-pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      pointer-events: none;
+    }
+
+    /* 底部提示訊息框 */
+    .board-message {
+      min-height: 48px;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+    }
+
+    .board-message.status-waiting {
+      background: #eef2ff;
+      border-color: #c7d2fe;
+      color: #3730a3;
+    }
+
+    .board-message.status-valid {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .board-message.status-duplicate {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    .board-message.status-invalid {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #9f1239;
+    }
+
+    /* 卡片下方操作列（還原、清除） */
+    .board-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-card {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }
+
+    .btn-undo {
+      background: #f0f9ff;
+      color: #0284c7;
+      border-color: #bae6fd;
+    }
+    .btn-undo:hover:not(:disabled) {
+      background: #e0f2fe;
+    }
+    .btn-undo:disabled {
+      background: #f8fafc;
+      color: #cbd5e1;
+      border-color: #f1f5f9;
+      cursor: not-allowed;
+    }
+
+    .btn-clear {
+      background: #f8fafc;
+      color: #64748b;
+      border-color: #e2e8f0;
+    }
+    .btn-clear:hover {
+      background: #fff1f2;
+      color: #e11d48;
+      border-color: #fecdd3;
+    }
+
+    /* 慶祝完成橫幅 */
+    .completion-banner {
+      display: none;
+      background: linear-gradient(90deg, #ecfdf5, #f0fdfa, #f0f9ff);
+      border: 2.5px solid #6ee7b7;
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      box-shadow: var(--shadow-md);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .completion-banner.show {
+      display: flex;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.88); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .completion-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .completion-trophy { font-size: 38px; }
+    .completion-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #065f46;
+    }
+    .completion-desc {
+      font-size: 13.5px;
+      color: #047857;
+      font-weight: 600;
+    }
+
+    /* 頁尾圖例 */
+    footer {
+      margin-top: auto;
+      padding-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* 彈窗遮罩與內容 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 24px;
+      max-width: 820px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      border: 2.5px solid #ddd6fe;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+      animation: popIn 0.25s ease forwards;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #5b21b6;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .modal-close:hover { background: #e2e8f0; }
+
+    .example-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) {
+      .example-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .example-item {
+      background: #faf5ff;
+      border: 1.5px solid #e9d5ff;
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .example-tag {
+      font-size: 11px;
+      font-weight: 900;
+      color: #6d28d9;
+      background: #ede9fe;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .example-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #475569;
+      text-align: center;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 純原生慶祝彩帶畫布 -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 頂部標題、6 種題型切換與進度 -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">📐</div>
+        <div>
+          <div class="brand-title">認識四邊形：5×5 釘點板互動挑戰</div>
+          <div class="brand-sub">小學四年級數學科 · 手動點擊起點完成連線，也能拖曳頂點微調喔！</div>
+        </div>
+      </div>
+
+      <nav id="mode-tabs" class="mode-tabs" aria-label="四邊形題型切換"></nav>
+
+      <div class="header-actions">
+        <div class="progress-pill">
+          <span>🎯</span>
+          <span id="progress-text">已完成 0 / 4</span>
+        </div>
+        <button id="reset-all-btn" class="btn btn-reset" type="button">🔄 全部重置</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容 -->
+  <main>
+    <!-- 題目說明與工具列 -->
+    <section class="question-card">
+      <div class="question-row">
+        <div class="question-left">
+          <div id="question-num" class="question-num">1</div>
+          <div>
+            <h1 id="question-title" class="question-title">
+              在釘點板上畫出四個不同的<span class="highlight">正方形</span>
+            </h1>
+            <p class="question-desc">
+              操作方式：依序點選 4 個不同釘點後，會先畫出折線；請再點一下<strong>起點（第 1 點閃爍光環）</strong>才會完成連線！
+            </p>
+          </div>
+        </div>
+        <div class="toolbar-btns">
+          <button id="toggle-hint-btn" class="btn btn-hint" type="button">💡 開啟小提示</button>
+          <button id="open-example-btn" class="btn btn-example" type="button">📐 參考範例</button>
+        </div>
+      </div>
+
+      <div id="hint-panel" class="hint-panel"></div>
+    </section>
+
+    <!-- 四塊獨立的 5×5 釘點板（一載入即立即渲染） -->
+    <section id="boards-grid" class="boards-grid" aria-label="四塊 5×5 釘點板"></section>
+
+    <!-- 全部完成慶祝橫幅 -->
+    <section id="completion-banner" class="completion-banner">
+      <div class="completion-left">
+        <div class="completion-trophy">🏆</div>
+        <div>
+          <div class="completion-title">🎉 太棒了！你完成挑戰囉！</div>
+          <div id="completion-desc" class="completion-desc">你成功畫出了 4 個完全不同的圖形！</div>
+        </div>
+      </div>
+      <button id="next-challenge-btn" class="btn btn-emerald" type="button">挑戰下一題 ➜</button>
+    </section>
+
+    <!-- 底部狀態圖例 -->
+    <footer>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#34d399;"></span>綠色：正確且不重複</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#fbbf24;"></span>黃色：和別塊全等重複</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#fb7185;"></span>紅色：不符合圖形條件</span>
+      </div>
+      <div>小技巧：已閉合的圖形可以直接用滑鼠或手指<strong>拖曳頂點</strong>微調形狀喔！</div>
+    </footer>
+  </main>
+
+  <!-- 參考範例彈窗 -->
+  <div id="example-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div id="example-modal-title" class="modal-title">📐 參考範例</div>
+        <button id="close-example-x" class="modal-close" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p style="font-size:13px;color:#64748b;margin-bottom:14px;">
+        以下提供 4 個符合條件且彼此不全等的 5×5 參考畫法，老師可用來在課堂上引導講評：
+      </p>
+      <div id="example-grid" class="example-grid"></div>
+      <div class="modal-footer">
+        <button id="apply-examples-btn" class="btn btn-example" type="button">套用到目前釘點板</button>
+        <button id="close-example-btn" class="btn btn-primary" type="button">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================
+      // 1. 常數與 6 種四邊形題型設定
+      // =====================================
+      const GRID_SIZE = 5; // 5×5 釘點板 (x, y: 0..4)
+      const SVG_SIZE = 240;
+      const SVG_PAD = 24;
+      const STEP = (SVG_SIZE - SVG_PAD * 2) / (GRID_SIZE - 1); // 48
+      const CIRCLE_NUMS = ['①', '②', '③', '④'];
+
+      const BOARD_COLORS = [
+        { fill: 'rgba(147, 197, 253, 0.45)', stroke: '#3b82f6', dot: '#2563eb', badgeBg: '#dbeafe', badgeText: '#1d4ed8' },
+        { fill: 'rgba(249, 168, 212, 0.45)', stroke: '#ec4899', dot: '#db2777', badgeBg: '#fce7f3', badgeText: '#be185d' },
+        { fill: 'rgba(110, 231, 183, 0.48)', stroke: '#10b981', dot: '#059669', badgeBg: '#d1fae5', badgeText: '#047857' },
+        { fill: 'rgba(196, 181, 253, 0.50)', stroke: '#8b5cf6', dot: '#7c3aed', badgeBg: '#ede9fe', badgeText: '#6d28d9' },
+      ];
+
+      const MODES = [
+        {
+          id: 'square', num: 1, name: '正方形', icon: '⬜',
+          hintTitle: '正方形小秘訣：',
+          hintBody: '四條邊都<strong>一樣長</strong>，而且四個角都是<strong>直角（90°）</strong>。',
+          hintTip: '挑戰看看：除了正正的畫法，也可以試試斜著畫出正方形！'
+        },
+        {
+          id: 'rect', num: 2, name: '長方形', icon: '📏',
+          hintTitle: '長方形小秘訣：',
+          hintBody: '兩組對邊分別<strong>一樣長且平行</strong>，四個角都是<strong>直角（90°）</strong>。',
+          hintTip: '小提醒：正方形的四個角也都是直角，屬於特殊的長方形喔！'
+        },
+        {
+          id: 'para', num: 3, name: '平行四邊形', icon: '📐',
+          hintTitle: '平行四邊形小秘訣：',
+          hintBody: '兩組對邊分別<strong>平行</strong>而且<strong>一樣長</strong>。',
+          hintTip: '數格技巧：斜斜畫的時候，對邊往右和往上的格數要完全一樣喔！'
+        },
+        {
+          id: 'rhombus', num: 4, name: '菱形', icon: '🔷',
+          hintTitle: '菱形小秘訣：',
+          hintBody: '四條邊都<strong>一樣長</strong>！（兩條對角線會互相垂直平分）',
+          hintTip: '小提醒：正方形的四條邊也一樣長，也是特殊的菱形喔！'
+        },
+        {
+          id: 'trapezoid', num: 5, name: '梯形', icon: '⏢',
+          hintTitle: '梯形小秘訣：',
+          hintBody: '<strong>恰好只有一組</strong>對邊平行，另一組對邊<strong>不平行</strong>。',
+          hintTip: '小心陷阱：平行四邊形有兩組對邊平行，所以不是梯形喔！'
+        },
+        {
+          id: 'kite', num: 6, name: '鷂形', icon: '🪁',
+          hintTitle: '鷂形（箏形）小秘訣：',
+          hintBody: '像風箏一樣，<strong>兩組相鄰的邊分別相等</strong>！（且不是菱形）',
+          hintTip: '小技巧：把對稱軸上的其中一個頂點拉長，就能做出不同大小的風箏！'
+        },
+      ];
+
+      // 6 種四邊形的 5×5 參考範例（皆經幾何驗證合法且彼此不全等）
+      const EXAMPLES = {
+        square: [
+          { label: '邊長 1 正方形', pts: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }, { x: 1, y: 2 }] },
+          { label: '邊長 2 正方形', pts: [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 3 }, { x: 1, y: 3 }] },
+          { label: '邊長 3 正方形', pts: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 3, y: 3 }, { x: 0, y: 3 }] },
+          { label: '斜放正方形 (√2)', pts: [{ x: 2, y: 1 }, { x: 3, y: 2 }, { x: 2, y: 3 }, { x: 1, y: 2 }] },
+        ],
+        rect: [
+          { label: '長 2 × 寬 1', pts: [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 2 }, { x: 1, y: 2 }] },
+          { label: '長 3 × 寬 1', pts: [{ x: 0, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 2 }, { x: 0, y: 2 }] },
+          { label: '長 3 × 寬 2', pts: [{ x: 0, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 3 }, { x: 0, y: 3 }] },
+          { label: '長 4 × 寬 2', pts: [{ x: 0, y: 1 }, { x: 4, y: 1 }, { x: 4, y: 3 }, { x: 0, y: 3 }] },
+        ],
+        para: [
+          { label: '底 2、右斜 1、高 1', pts: [{ x: 1, y: 2 }, { x: 3, y: 2 }, { x: 4, y: 1 }, { x: 2, y: 1 }] },
+          { label: '底 2、右斜 1、高 2', pts: [{ x: 1, y: 3 }, { x: 3, y: 3 }, { x: 4, y: 1 }, { x: 2, y: 1 }] },
+          { label: '底 3、右斜 1、高 2', pts: [{ x: 0, y: 3 }, { x: 3, y: 3 }, { x: 4, y: 1 }, { x: 1, y: 1 }] },
+          { label: '底 2、右斜 2、高 1', pts: [{ x: 0, y: 2 }, { x: 2, y: 2 }, { x: 4, y: 1 }, { x: 2, y: 1 }] },
+        ],
+        rhombus: [
+          { label: '斜放菱形 (寬4×高2)', pts: [{ x: 2, y: 1 }, { x: 4, y: 2 }, { x: 2, y: 3 }, { x: 0, y: 2 }] },
+          { label: '斜放菱形 (寬2×高4)', pts: [{ x: 1, y: 0 }, { x: 2, y: 2 }, { x: 1, y: 4 }, { x: 0, y: 2 }] },
+          { label: '斜放正方形 (√2)', pts: [{ x: 2, y: 0 }, { x: 3, y: 1 }, { x: 2, y: 2 }, { x: 1, y: 1 }] },
+          { label: '邊長 2 正方形', pts: [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 3, y: 3 }, { x: 1, y: 3 }] },
+        ],
+        trapezoid: [
+          { label: '等腰梯形 (上2下4)', pts: [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 4, y: 3 }, { x: 0, y: 3 }] },
+          { label: '直角梯形 (上1下3)', pts: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 4, y: 3 }, { x: 1, y: 3 }] },
+          { label: '直角梯形 (上2下3)', pts: [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 4, y: 3 }, { x: 1, y: 3 }] },
+          { label: '等腰梯形 (上1下4)', pts: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 4, y: 3 }, { x: 0, y: 3 }] },
+        ],
+        kite: [
+          { label: '對稱鷂形 (短1長3)', pts: [{ x: 2, y: 0 }, { x: 3, y: 1 }, { x: 2, y: 4 }, { x: 1, y: 1 }] },
+          { label: '對稱鷂形 (短2長3)', pts: [{ x: 2, y: 0 }, { x: 4, y: 2 }, { x: 2, y: 4 }, { x: 0, y: 2 }] },
+          { label: '小鷂形 (短1長2)', pts: [{ x: 2, y: 1 }, { x: 3, y: 2 }, { x: 2, y: 4 }, { x: 1, y: 2 }] },
+          { label: '斜放鷂形', pts: [{ x: 1, y: 0 }, { x: 3, y: 1 }, { x: 4, y: 3 }, { x: 2, y: 2 }] },
+        ],
+      };
+
+      // =====================================
+      // 2. 全域狀態與獨立歷史堆疊 (Undo)
+      // =====================================
+      const createEmptyBoard = () => ({ points: [], isClosed: false });
+      const cloneBoard = (b) => ({ points: b.points.map(p => ({ x: p.x, y: p.y })), isClosed: b.isClosed });
+
+      let currentMode = 'square';
+      let hintOpen = false;
+      let dragState = null;
+
+      const state = {};
+      const history = {};
+      const celebrated = {};
+
+      MODES.forEach(m => {
+        state[m.id] = [createEmptyBoard(), createEmptyBoard(), createEmptyBoard(), createEmptyBoard()];
+        history[m.id] = [[], [], [], []];
+        celebrated[m.id] = false;
+      });
+
+      function pushHistory(mode, boardIdx) {
+        const stack = history[mode][boardIdx];
+        stack.push(cloneBoard(state[mode][boardIdx]));
+        if (stack.length > 40) stack.shift();
+      }
+
+      function undoBoard(boardIdx) {
+        const stack = history[currentMode][boardIdx];
+        if (!stack.length) return;
+        state[currentMode][boardIdx] = stack.pop();
+        renderAll();
+      }
+
+      function clearBoard(boardIdx) {
+        const b = state[currentMode][boardIdx];
+        if (b.points.length === 0 && !b.isClosed) return;
+        pushHistory(currentMode, boardIdx);
+        state[currentMode][boardIdx] = createEmptyBoard();
+        renderAll();
+      }
+
+      // =====================================
+      // 3. 精準整數向量幾何驗證引擎
+      // =====================================
+      const vec = (a, b) => ({ x: b.x - a.x, y: b.y - a.y });
+      const cross = (u, v) => u.x * v.y - u.y * v.x;
+      const dot = (u, v) => u.x * v.x + u.y * v.y;
+      const distSq = (a, b) => (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+
+      function sortPolygonVertices(points) {
+        if (points.length !== 4) return points;
+        const cx = points.reduce((s, p) => s + p.x, 0) / 4;
+        const cy = points.reduce((s, p) => s + p.y, 0) / 4;
+        return [...points].sort((a, b) =>
+          Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx)
+        );
+      }
+
+      function getSignature(pts) {
+        const sides = [
+          distSq(pts[0], pts[1]),
+          distSq(pts[1], pts[2]),
+          distSq(pts[2], pts[3]),
+          distSq(pts[3], pts[0]),
+        ].sort((a, b) => a - b);
+        const diags = [
+          distSq(pts[0], pts[2]),
+          distSq(pts[1], pts[3]),
+        ].sort((a, b) => a - b);
+        return `${sides.join(',')}|${diags.join(',')}`;
+      }
+
+      function validateBoard(board, mode) {
+        const ptsRaw = board.points;
+        if (ptsRaw.length === 0) {
+          return { status: 'empty', message: '請依序點選 4 個釘點來畫圖！', ordered: [] };
+        }
+        if (ptsRaw.length < 4) {
+          return {
+            status: 'incomplete',
+            message: `已點 ${ptsRaw.length} / 4 個頂點，繼續點選釘點喔！`,
+            ordered: ptsRaw,
+          };
+        }
+        if (!board.isClosed) {
+          return {
+            status: 'waiting',
+            message: '已點 4 個頂點，請再點一下<strong>起點（閃爍圓點）</strong>完成連線！',
+            ordered: ptsRaw,
+          };
+        }
+
+        // 已閉合 -> 進行嚴格幾何判定
+        const pts = sortPolygonVertices(ptsRaw);
+        const v0 = vec(pts[0], pts[1]);
+        const v1 = vec(pts[1], pts[2]);
+        const v2 = vec(pts[2], pts[3]);
+        const v3 = vec(pts[3], pts[0]);
+
+        const c0 = cross(v0, v1);
+        const c1 = cross(v1, v2);
+        const c2 = cross(v2, v3);
+        const c3 = cross(v3, v0);
+
+        const isConvex = (c0 > 0 && c1 > 0 && c2 > 0 && c3 > 0) || (c0 < 0 && c1 < 0 && c2 < 0 && c3 < 0);
+        if (!isConvex) {
+          return {
+            status: 'invalid',
+            message: '這 4 個點沒有形成合法凸四邊形（可能有三點連成一線），拖曳頂點調整看看！',
+            ordered: pts,
+          };
+        }
+
+        const s0 = distSq(pts[0], pts[1]);
+        const s1 = distSq(pts[1], pts[2]);
+        const s2 = distSq(pts[2], pts[3]);
+        const s3 = distSq(pts[3], pts[0]);
+
+        const allEqual = (s0 === s1 && s1 === s2 && s2 === s3);
+        const allRight = (dot(v0, v1) === 0 && dot(v1, v2) === 0 && dot(v2, v3) === 0 && dot(v3, v0) === 0);
+        const isSquare = allEqual && allRight;
+        const p1 = cross(v0, v2) === 0;
+        const p2 = cross(v1, v3) === 0;
+        const isPara = p1 && p2;
+        const isKiteAdj = (s0 === s1 && s2 === s3) || (s1 === s2 && s3 === s0);
+        const sig = getSignature(pts);
+
+        const fmt = (val) => {
+          const r = Math.sqrt(val);
+          return Number.isInteger(r) ? r : r.toFixed(1);
+        };
+
+        if (mode === 'square') {
+          if (!allEqual) return { status: 'invalid', message: '四條邊沒有一樣長喔！再檢查一下邊長吧！', ordered: pts };
+          if (!allRight) return { status: 'invalid', message: '四邊一樣長了，但四個角不是直角（現在是菱形喔）！', ordered: pts };
+          return { status: 'valid', message: `✅ 正確！邊長 ${fmt(s0)} 的正方形`, ordered: pts, sig };
+        }
+
+        if (mode === 'rect') {
+          if (!allRight) return { status: 'invalid', message: '這不是長方形，四個角要都是直角（90°）喔！', ordered: pts };
+          const big = fmt(Math.max(s0, s1));
+          const small = fmt(Math.min(s0, s1));
+          const note = isSquare
+            ? `特殊的長方形（正方形），邊長 ${big}！`
+            : `長 ${big} × 寬 ${small} 的長方形！`;
+          return { status: 'valid', message: `✅ 正確！${note}`, ordered: pts, sig };
+        }
+
+        if (mode === 'para') {
+          if (!isPara) return { status: 'invalid', message: '這不是平行四邊形，兩組對邊要分別平行且一樣長！', ordered: pts };
+          let extra = '兩組對邊平行且等長！';
+          if (isSquare) extra = '特殊的平行四邊形（正方形）';
+          else if (allRight) extra = '特殊的平行四邊形（長方形）';
+          else if (allEqual) extra = '特殊的平行四邊形（菱形）';
+          return { status: 'valid', message: `✅ 正確！${extra}`, ordered: pts, sig };
+        }
+
+        if (mode === 'rhombus') {
+          if (!allEqual) return { status: 'invalid', message: '這不是菱形，四條邊的長度要完全一樣長喔！', ordered: pts };
+          const extra = isSquare ? '特殊的菱形（正方形）' : '四條邊一樣長的菱形！';
+          return { status: 'valid', message: `✅ 正確！${extra}`, ordered: pts, sig };
+        }
+
+        if (mode === 'trapezoid') {
+          if (!p1 && !p2) return { status: 'invalid', message: '目前沒有平行的一組對邊喔！試著讓上下或左右其中一組對邊平行！', ordered: pts };
+          if (p1 && p2) return { status: 'invalid', message: '有兩組對邊平行喔（這是平行四邊形），梯形只能有「一組」對邊平行！', ordered: pts };
+          return { status: 'valid', message: '✅ 正確！恰好只有一組對邊平行的梯形！', ordered: pts, sig };
+        }
+
+        if (mode === 'kite') {
+          if (!isKiteAdj) return { status: 'invalid', message: '這不是鷂形喔！兩組「相鄰」的邊要分別一樣長（像風箏一樣）！', ordered: pts };
+          if (allEqual) return { status: 'invalid', message: '四邊一樣長變成菱形（或正方形）囉，試著把一端拉長做成風箏形狀！', ordered: pts };
+          return { status: 'valid', message: '✅ 正確！兩組鄰邊分別相等的鷂形！', ordered: pts, sig };
+        }
+
+        return { status: 'empty', message: '', ordered: pts };
+      }
+
+      function evaluateMode(mode) {
+        const results = state[mode].map(b => validateBoard(b, mode));
+        const seen = new Map();
+        let validCount = 0;
+
+        results.forEach((res, i) => {
+          if (res.status === 'valid') {
+            if (seen.has(res.sig)) {
+              const first = seen.get(res.sig);
+              res.status = 'duplicate';
+              res.message = `⚠️ 和第 ${CIRCLE_NUMS[first]} 塊是全等重複的圖形喔，換個大小或形狀吧！`;
+            } else {
+              seen.set(res.sig, i);
+              validCount++;
+            }
+          }
+        });
+
+        return { results, validCount };
+      }
+
+      // =====================================
+      // 4. SVG 繪製與座標換算
+      // =====================================
+      const gridToSvg = (p) => ({ x: SVG_PAD + p.x * STEP, y: SVG_PAD + p.y * STEP });
+
+      function clientToGrid(clientX, clientY, svgEl) {
+        const rect = svgEl.getBoundingClientRect();
+        const sx = (clientX - rect.left) * (SVG_SIZE / rect.width);
+        const sy = (clientY - rect.top) * (SVG_SIZE / rect.height);
+        const gx = Math.round((sx - SVG_PAD) / STEP);
+        const gy = Math.round((sy - SVG_PAD) / STEP);
+        return {
+          x: Math.max(0, Math.min(GRID_SIZE - 1, gx)),
+          y: Math.max(0, Math.min(GRID_SIZE - 1, gy)),
+        };
+      }
+
+      function buildBoardSvgMarkup(boardIdx, pts, color, status, isClosed, interactive = true) {
+        let html = '';
+
+        // 1. 淡色輔助格線
+        for (let g = 0; g < GRID_SIZE; g++) {
+          const pos = SVG_PAD + g * STEP;
+          html += `<line x1="${SVG_PAD}" y1="${pos}" x2="${SVG_SIZE - SVG_PAD}" y2="${pos}" stroke="#ede4d6" stroke-width="1.3" stroke-dasharray="4 4" />`;
+          html += `<line x1="${pos}" y1="${SVG_PAD}" x2="${pos}" y2="${SVG_SIZE - SVG_PAD}" stroke="#ede4d6" stroke-width="1.3" stroke-dasharray="4 4" />`;
+        }
+
+        // 2. 已閉合 -> 多邊形填充；未閉合 -> 開放折線 P0->P1->P2->P3
+        if (pts.length === 4 && isClosed) {
+          const polyPts = pts.map(p => {
+            const sp = gridToSvg(p);
+            return `${sp.x},${sp.y}`;
+          }).join(' ');
+          const fill =
+            status === 'valid' ? 'rgba(52, 211, 153, 0.36)' :
+            status === 'duplicate' ? 'rgba(251, 191, 36, 0.38)' :
+            status === 'invalid' ? 'rgba(251, 113, 133, 0.34)' : color.fill;
+          const stroke =
+            status === 'valid' ? '#059669' :
+            status === 'duplicate' ? '#d97706' :
+            status === 'invalid' ? '#e11d48' : color.stroke;
+          html += `<polygon points="${polyPts}" fill="${fill}" stroke="${stroke}" stroke-width="3.6" stroke-linejoin="round" />`;
+        } else if (pts.length >= 2) {
+          const linePts = pts.map(p => {
+            const sp = gridToSvg(p);
+            return `${sp.x},${sp.y}`;
+          }).join(' ');
+          html += `<polyline points="${linePts}" fill="none" stroke="${color.stroke}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" />`;
+        }
+
+        // 3. 5×5 釘點（含加大透明觸控感應區）
+        for (let y = 0; y < GRID_SIZE; y++) {
+          for (let x = 0; x < GRID_SIZE; x++) {
+            const sp = gridToSvg({ x, y });
+            const isSel = pts.some(p => p.x === x && p.y === y);
+            if (interactive) {
+              html += `
+                <g class="peg-hit" data-board="${boardIdx}" data-x="${x}" data-y="${y}">
+                  <circle cx="${sp.x}" cy="${sp.y}" r="18" fill="transparent" />
+                  <circle class="peg-dot" cx="${sp.x}" cy="${sp.y}" r="${isSel ? 3.5 : 5}" fill="#1e293b" />
+                </g>`;
+            } else {
+              html += `<circle cx="${sp.x}" cy="${sp.y}" r="${isSel ? 3 : 4.2}" fill="#1e293b" />`;
+            }
+          }
+        }
+
+        // 4. 頂點編號與可拖曳圓點（未閉合且已點 4 點時，起點 P0 加脈動光環）
+        pts.forEach((p, idx) => {
+          const sp = gridToSvg(p);
+          const dotColor =
+            status === 'valid' ? '#059669' :
+            status === 'duplicate' ? '#d97706' :
+            status === 'invalid' ? '#e11d48' : color.dot;
+          const waitingCloseOnStart = interactive && pts.length === 4 && !isClosed && idx === 0;
+
+          if (interactive) {
+            html += `
+              <g class="vertex-handle" data-board="${boardIdx}" data-vertex="${idx}">
+                ${waitingCloseOnStart ? `<circle class="start-pulse-ring" cx="${sp.x}" cy="${sp.y}" r="14" fill="none" stroke="${dotColor}" stroke-width="3.2" />` : ''}
+                <circle cx="${sp.x}" cy="${sp.y}" r="20" fill="transparent" />
+                <circle cx="${sp.x}" cy="${sp.y}" r="10.5" fill="${dotColor}" stroke="#ffffff" stroke-width="2.5" />
+                <text x="${sp.x}" y="${sp.y + 4}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="900" pointer-events="none">${idx + 1}</text>
+              </g>`;
+          } else {
+            html += `<circle cx="${sp.x}" cy="${sp.y}" r="6.5" fill="${dotColor}" stroke="#ffffff" stroke-width="2" />`;
+          }
+        });
+
+        return html;
+      }
+
+      // =====================================
+      // 5. 介面渲染邏輯
+      // =====================================
+      function renderAll() {
+        // 1. 題型分頁列
+        const tabsEl = document.getElementById('mode-tabs');
+        tabsEl.innerHTML = MODES.map(m => {
+          const { validCount } = evaluateMode(m.id);
+          const activeClass = m.id === currentMode ? 'active' : '';
+          const badgeDone = validCount === 4 ? 'done' : '';
+          return `
+            <button type="button" class="mode-tab ${activeClass}" data-mode="${m.id}">
+              <span>${m.name}</span>
+              <span class="tab-badge ${badgeDone}">${validCount}/4</span>
+            </button>`;
+        }).join('');
+
+        tabsEl.querySelectorAll('.mode-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentMode = btn.dataset.mode;
+            renderAll();
+          });
+        });
+
+        // 2. 題目說明與小提示
+        const modeInfo = MODES.find(m => m.id === currentMode);
+        document.getElementById('question-num').textContent = modeInfo.num;
+        document.getElementById('question-title').innerHTML =
+          `在釘點板上畫出四個不同的<span class="highlight">${modeInfo.name}</span>`;
+
+        const hintPanel = document.getElementById('hint-panel');
+        hintPanel.innerHTML = `
+          <span style="font-size:22px;line-height:1;">${modeInfo.icon}</span>
+          <div>
+            <strong>${modeInfo.hintTitle}</strong>${modeInfo.hintBody}<br />
+            <span class="hint-tip-tag">${modeInfo.hintTip}</span>
+          </div>`;
+        hintPanel.classList.toggle('open', hintOpen);
+        document.getElementById('toggle-hint-btn').textContent = hintOpen ? '💡 關閉小提示' : '💡 開啟小提示';
+
+        // 3. 驗證 4 塊釘點板
+        const { results, validCount } = evaluateMode(currentMode);
+        document.getElementById('progress-text').textContent = `已完成 ${validCount} / 4`;
+
+        const gridEl = document.getElementById('boards-grid');
+        gridEl.innerHTML = '';
+
+        for (let i = 0; i < 4; i++) {
+          const res = results[i];
+          const color = BOARD_COLORS[i];
+          const board = state[currentMode][i];
+          const displayPts = (board.points.length === 4 && board.isClosed) ? res.ordered : board.points;
+          const canUndo = history[currentMode][i].length > 0;
+
+          const cardStatusClass =
+            res.status === 'valid' ? 'status-valid' :
+            res.status === 'duplicate' ? 'status-duplicate' :
+            res.status === 'invalid' ? 'status-invalid' : '';
+
+          const msgStatusClass =
+            res.status === 'valid' ? 'status-valid' :
+            res.status === 'duplicate' ? 'status-duplicate' :
+            res.status === 'invalid' ? 'status-invalid' :
+            res.status === 'waiting' ? 'status-waiting' : '';
+
+          const card = document.createElement('div');
+          card.className = `board-card ${cardStatusClass}`;
+          card.innerHTML = `
+            <div class="board-header">
+              <span class="board-label" style="background:${color.badgeBg};color:${color.badgeText};">
+                ${CIRCLE_NUMS[i]} 圖形 ${i + 1}
+              </span>
+              <span style="font-size:11.5px;font-weight:700;color:#94a3b8;">
+                ${board.isClosed ? '已閉合' : `${board.points.length}/4 點`}
+              </span>
+            </div>
+            <div class="board-svg-wrap">
+              <svg id="board-svg-${i}" viewBox="0 0 ${SVG_SIZE} ${SVG_SIZE}" class="geoboard-svg" aria-label="釘點板 ${i + 1}">
+                ${buildBoardSvgMarkup(i, displayPts, color, res.status, board.isClosed, true)}
+              </svg>
+            </div>
+            <div class="board-message ${msgStatusClass}">${res.message}</div>
+            <div class="board-actions">
+              <button type="button" class="btn-card btn-undo" data-undo="${i}" ${canUndo ? '' : 'disabled'}>↩ 還原</button>
+              <button type="button" class="btn-card btn-clear" data-clear="${i}">清除</button>
+            </div>
+          `;
+
+          gridEl.appendChild(card);
+
+          // 綁定按鈕事件
+          card.querySelector(`[data-undo="${i}"]`).addEventListener('click', () => undoBoard(i));
+          card.querySelector(`[data-clear="${i}"]`).addEventListener('click', () => clearBoard(i));
+          bindBoardPointerEvents(i);
+        }
+
+        // 4. 慶祝完成橫幅與彩帶
+        const banner = document.getElementById('completion-banner');
+        if (validCount === 4) {
+          document.getElementById('completion-desc').textContent =
+            `你成功畫出了 4 個完全不同的${modeInfo.name}，太厲害了！`;
+          banner.classList.add('show');
+          if (!celebrated[currentMode]) {
+            celebrated[currentMode] = true;
+            launchConfetti();
+          }
+        } else {
+          banner.classList.remove('show');
+        }
+      }
+
+      // =====================================
+      // 6. 釘點點擊、手動閉合與頂點拖曳事件
+      // =====================================
+      function bindBoardPointerEvents(boardIdx) {
+        const svgEl = document.getElementById(`board-svg-${boardIdx}`);
+        if (!svgEl) return;
+
+        // 點擊釘點：依序加入 1..4 個頂點（絕不自動閉合）
+        svgEl.querySelectorAll('.peg-hit').forEach(el => {
+          el.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            const x = parseInt(el.dataset.x, 10);
+            const y = parseInt(el.dataset.y, 10);
+            const board = state[currentMode][boardIdx];
+            const pts = board.points;
+            const existIdx = pts.findIndex(p => p.x === x && p.y === y);
+
+            // 第 5 下點擊起點 P0 -> 完成手動閉合！
+            if (pts.length === 4 && !board.isClosed && existIdx === 0) {
+              pushHistory(currentMode, boardIdx);
+              board.isClosed = true;
+              renderAll();
+              return;
+            }
+
+            if (existIdx !== -1) {
+              pushHistory(currentMode, boardIdx);
+              pts.splice(existIdx, 1);
+              board.isClosed = false;
+              renderAll();
+            } else if (pts.length < 4) {
+              pushHistory(currentMode, boardIdx);
+              pts.push({ x, y });
+              renderAll();
+            }
+          });
+        });
+
+        // 頂點拖曳或輕點（起點 P0 可輕點完成閉合）
+        svgEl.querySelectorAll('.vertex-handle').forEach(el => {
+          el.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            const vIdx = parseInt(el.dataset.vertex, 10);
+            const board = state[currentMode][boardIdx];
+
+            // 只有已閉合後才排序頂點，確保尚未閉合前起點 (1) 絕對不跳動
+            if (board.points.length === 4 && board.isClosed) {
+              board.points = sortPolygonVertices(board.points);
+            }
+
+            dragState = {
+              boardIdx,
+              vertexIdx: vIdx,
+              svgEl,
+              startX: e.clientX,
+              startY: e.clientY,
+              moved: false,
+              savedHistory: false,
+            };
+          });
+        });
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragState) return;
+        const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+        if (dist > 6) dragState.moved = true;
+
+        if (dragState.moved) {
+          const target = clientToGrid(e.clientX, e.clientY, dragState.svgEl);
+          const board = state[currentMode][dragState.boardIdx];
+          const occupied = board.points.some((p, idx) => idx !== dragState.vertexIdx && p.x === target.x && p.y === target.y);
+          if (!occupied) {
+            const cur = board.points[dragState.vertexIdx];
+            if (cur && (cur.x !== target.x || cur.y !== target.y)) {
+              if (!dragState.savedHistory) {
+                pushHistory(currentMode, dragState.boardIdx);
+                dragState.savedHistory = true;
+              }
+              board.points[dragState.vertexIdx] = target;
+              renderAll();
+            }
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!dragState) return;
+        if (!dragState.moved) {
+          const board = state[currentMode][dragState.boardIdx];
+          if (board.points.length === 4 && !board.isClosed && dragState.vertexIdx === 0) {
+            // 第 5 下輕點起點 P0 -> 完成手動閉合
+            pushHistory(currentMode, dragState.boardIdx);
+            board.isClosed = true;
+            renderAll();
+          } else if (board.points[dragState.vertexIdx]) {
+            // 輕點其他頂點 -> 移除該頂點並解除閉合
+            pushHistory(currentMode, dragState.boardIdx);
+            board.points.splice(dragState.vertexIdx, 1);
+            board.isClosed = false;
+            renderAll();
+          }
+        }
+        dragState = null;
+      });
+
+      // =====================================
+      // 7. 工具列按鈕與參考範例彈窗
+      // =====================================
+      document.getElementById('toggle-hint-btn').addEventListener('click', () => {
+        hintOpen = !hintOpen;
+        renderAll();
+      });
+
+      document.getElementById('reset-all-btn').addEventListener('click', () => {
+        state[currentMode] = [createEmptyBoard(), createEmptyBoard(), createEmptyBoard(), createEmptyBoard()];
+        history[currentMode] = [[], [], [], []];
+        celebrated[currentMode] = false;
+        renderAll();
+      });
+
+      document.getElementById('next-challenge-btn').addEventListener('click', () => {
+        const nextIdx = (MODES.findIndex(m => m.id === currentMode) + 1) % MODES.length;
+        currentMode = MODES[nextIdx].id;
+        renderAll();
+      });
+
+      const exampleModal = document.getElementById('example-modal');
+      function openExamples() {
+        const info = MODES.find(m => m.id === currentMode);
+        document.getElementById('example-modal-title').textContent = `📐 參考範例：四個不同的${info.name}`;
+        document.getElementById('example-grid').innerHTML = EXAMPLES[currentMode].map((ex, idx) => `
+          <div class="example-item">
+            <span class="example-tag">範例 ${idx + 1}</span>
+            <svg viewBox="0 0 ${SVG_SIZE} ${SVG_SIZE}" style="width:100%;max-width:170px;aspect-ratio:1/1;display:block;">
+              ${buildBoardSvgMarkup(99 + idx, ex.pts, BOARD_COLORS[idx], 'valid', true, false)}
+            </svg>
+            <div class="example-label">${ex.label}</div>
+          </div>
+        `).join('');
+        exampleModal.classList.add('open');
+      }
+
+      document.getElementById('open-example-btn').addEventListener('click', openExamples);
+      document.getElementById('close-example-x').addEventListener('click', () => exampleModal.classList.remove('open'));
+      document.getElementById('close-example-btn').addEventListener('click', () => exampleModal.classList.remove('open'));
+      document.getElementById('apply-examples-btn').addEventListener('click', () => {
+        for (let i = 0; i < 4; i++) pushHistory(currentMode, i);
+        state[currentMode] = EXAMPLES[currentMode].map(ex => ({
+          points: ex.pts.map(p => ({ x: p.x, y: p.y })),
+          isClosed: true,
+        }));
+        exampleModal.classList.remove('open');
+        renderAll();
+      });
+
+      // =====================================
+      // 8. 純原生 Canvas 慶祝彩帶動畫
+      // =====================================
+      function launchConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const palette = ['#93c5fd', '#f9a8d4', '#6ee7b7', '#fde047', '#c4b5fd', '#fdba74', '#34d399'];
+        const pieces = Array.from({ length: 110 }, () => ({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 140,
+          w: 8 + Math.random() * 8,
+          h: 5 + Math.random() * 6,
+          c: palette[Math.floor(Math.random() * palette.length)],
+          vx: (Math.random() - 0.5) * 4,
+          vy: 3 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.22,
+        }));
+
+        let frame = 0;
+        function step() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          pieces.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vr;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.c;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          frame++;
+          if (frame < 165) {
+            requestAnimationFrame(step);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
+      // =====================================
+      // 9. 立即初始化渲染 4 塊 5×5 釘點板
+      // =====================================
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
